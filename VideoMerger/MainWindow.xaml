@@ -1,0 +1,425 @@
+<Window x:Class="VideoMerger.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VideoMerger 0.2.0 - 動画結合・圧縮"
+        Width="1240" Height="900" MinWidth="920" MinHeight="640"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop"
+        Closing="Window_Closing"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Background="{DynamicResource BgBrush}"
+        FontFamily="Segoe UI, Yu Gothic UI, Meiryo UI"
+        FontSize="13">
+    <Window.Resources>
+        <SolidColorBrush x:Key="BgBrush" Color="#F3F3F3" />
+        <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TextBrush" Color="#1B1B1B" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#666666" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#CCCCCC" />
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,3" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="0,0,6,4" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,12,4" />
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="RowBackground" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource BgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="{DynamicResource BgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Padding" Value="16,5" />
+        </Style>
+    </Window.Resources>
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="130" />
+        </Grid.RowDefinitions>
+
+        <!-- 対象フォルダ -->
+        <Grid x:Name="TargetPanel" Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TargetLabel" Grid.Column="0" Text="対象フォルダ:" Margin="0,0,8,0" />
+            <TextBox x:Name="TargetTextBox" Grid.Column="1" />
+            <Button x:Name="BrowseButton" Grid.Column="2" Content="選択..."
+                    Margin="8,0,0,0" Click="BrowseButton_Click" />
+            <Button x:Name="ScanButton" Grid.Column="3" Content="スキャン (F5)"
+                    Margin="8,0,0,0" Click="ScanButton_Click" />
+        </Grid>
+        <TextBlock x:Name="HintLabel" Grid.Row="1" Margin="0,4,0,4"
+                   Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
+                   Text="フォルダ／動画ファイルのドラッグ＆ドロップ可。複数ルートは ; 区切り。スキャンでは結合・移動は行いません。" />
+        <WrapPanel x:Name="ScanOptionsPanel" Grid.Row="2" Margin="0,0,0,6">
+            <CheckBox x:Name="RecursiveCheckBox" Content="再帰的に探す"
+                      Checked="OptionsChanged" Unchecked="OptionsChanged" />
+            <TextBlock x:Name="DepthLabel" Text="深さ:" Margin="0,0,4,4" />
+            <ComboBox x:Name="DepthComboBox" Width="56" SelectedIndex="1" Margin="0,0,12,4"
+                      SelectionChanged="OptionsChanged">
+                <ComboBoxItem Content="1" />
+                <ComboBoxItem Content="2" />
+            </ComboBox>
+            <CheckBox x:Name="PilotCheckBox" Content="1件だけ試す（パイロット）" IsChecked="True" />
+            <TextBlock x:Name="EstimateLabel" Text="" TextWrapping="Wrap" Margin="8,0,0,4" />
+        </WrapPanel>
+
+        <!-- モードタブ -->
+        <TabControl x:Name="ModeTabs" Grid.Row="3" SelectionChanged="ModeTabs_SelectionChanged">
+            <TabItem x:Name="MergeTab" Header="結合 Merge">
+                <Grid Margin="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0">
+                        <TextBlock x:Name="NameModeLabel" Text="出力名:" Margin="0,0,4,4" />
+                        <ComboBox x:Name="NameModeComboBox" Width="190" SelectedIndex="0" Margin="0,0,10,4"
+                                  SelectionChanged="OptionsChanged">
+                            <ComboBoxItem Content="フォルダ名" />
+                            <ComboBoxItem Content="先頭動画名" />
+                            <ComboBoxItem Content="フォルダ名＋先頭動画名" />
+                        </ComboBox>
+                        <TextBlock Text="区切り:" Margin="0,0,4,4" />
+                        <TextBox x:Name="SeparatorTextBox" Width="64" Text=" - " Margin="0,0,10,4"
+                                 TextChanged="OptionsChanged" />
+                        <TextBlock Text="接頭辞:" Margin="0,0,4,4" />
+                        <TextBox x:Name="PrefixTextBox" Width="90" Margin="0,0,10,4"
+                                 TextChanged="OptionsChanged" />
+                        <TextBlock Text="接尾辞:" Margin="0,0,4,4" />
+                        <TextBox x:Name="SuffixTextBox" Width="90" Margin="0,0,10,4"
+                                 TextChanged="OptionsChanged" />
+                        <TextBlock Text="テンプレート:" Margin="0,0,4,4" />
+                        <TextBox x:Name="TemplateTextBox" Width="210" Margin="0,0,10,4"
+                                 TextChanged="OptionsChanged" />
+                        <TextBlock x:Name="PreviewLabel" Text="" Margin="0,0,10,4" />
+                        <TextBlock x:Name="TokenHelpLabel" FontSize="11"
+                                   Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4"
+                                   Text="{}{folder}=フォルダ名 {first}=先頭動画名 {date}=日付 {count}=本数 {index}=連番" />
+                    </WrapPanel>
+                    <WrapPanel Grid.Row="1">
+                        <TextBlock x:Name="OutputModeLabel" Text="出力先:" Margin="0,0,4,4" />
+                        <ComboBox x:Name="OutputModeComboBox" Width="210" SelectedIndex="0" Margin="0,0,10,4"
+                                  SelectionChanged="OptionsChanged">
+                            <ComboBoxItem Content="元のフォルダ内" />
+                            <ComboBoxItem Content="指定フォルダ直下" />
+                            <ComboBoxItem Content="指定フォルダ＋フォルダ名" />
+                        </ComboBox>
+                        <TextBox x:Name="OutputDirTextBox" Width="300" Margin="0,0,6,4"
+                                 TextChanged="OptionsChanged" />
+                        <Button x:Name="OutputBrowseButton" Content="出力先を選択..."
+                                Click="OutputBrowseButton_Click" />
+                    </WrapPanel>
+                    <DataGrid x:Name="FolderGrid" Grid.Row="2"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal"
+                              SelectionMode="Single"
+                              MouseDoubleClick="FolderGrid_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn x:Name="ColInclude" Header="処理" Width="44">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Include, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanProcess}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="" Width="70">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Image Source="{Binding ThumbnailPath}" Height="36"
+                                               Stretch="Uniform" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn x:Name="ColFolder" Header="フォルダ" Binding="{Binding DisplayName}" Width="*" IsReadOnly="True" />
+                            <DataGridTextColumn x:Name="ColOutput" Header="出力ファイル名" Binding="{Binding OutputFileName}" Width="200" IsReadOnly="True" />
+                            <DataGridTextColumn x:Name="ColCount" Header="本数" Binding="{Binding FileCount}" Width="50" IsReadOnly="True" />
+                            <DataGridTextColumn x:Name="ColSize" Header="サイズ" Binding="{Binding SizeText}" Width="92" IsReadOnly="True" />
+                            <DataGridTextColumn x:Name="ColDuration" Header="合計時間" Binding="{Binding DurationText}" Width="80" IsReadOnly="True" />
+                            <DataGridTextColumn x:Name="ColMethod" Header="方法" Binding="{Binding MethodText}" Width="190" IsReadOnly="True" />
+                            <DataGridTextColumn x:Name="ColStatus" Header="状態" Binding="{Binding Status}" Width="210" IsReadOnly="True" />
+                            <DataGridTemplateColumn Header="" Width="104">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="開く" Padding="6,2" Margin="0,0,4,0"
+                                                    Click="RowOpenButton_Click" />
+                                            <Button Content="再生" Padding="6,2" Margin="0"
+                                                    Click="RowPlayButton_Click" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+            <TabItem x:Name="CompressTab" Header="圧縮 Compress">
+                <Grid Margin="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0">
+                        <TextBlock Text="接頭辞:" Margin="0,0,4,4" />
+                        <TextBox x:Name="CPrefixTextBox" Width="90" Margin="0,0,10,4"
+                                 TextChanged="OptionsChanged" />
+                        <TextBlock Text="接尾辞:" Margin="0,0,4,4" />
+                        <TextBox x:Name="CSuffixTextBox" Width="110" Margin="0,0,10,4"
+                                 TextChanged="OptionsChanged" />
+                        <TextBlock Text="テンプレート:" Margin="0,0,4,4" />
+                        <TextBox x:Name="CTemplateTextBox" Width="210" Margin="0,0,10,4"
+                                 TextChanged="OptionsChanged" />
+                        <TextBlock x:Name="CPreviewLabel" Text="" Margin="0,0,10,4" />
+                        <TextBlock FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4"
+                                   Text="{}{name}=元の名前 {folder}=フォルダ名 {date}=日付 {index}=連番（空なら元の名前）" />
+                    </WrapPanel>
+                    <WrapPanel Grid.Row="1">
+                        <TextBlock Text="出力先:" Margin="0,0,4,4" />
+                        <ComboBox x:Name="COutputModeComboBox" Width="230" SelectedIndex="0" Margin="0,0,10,4"
+                                  SelectionChanged="OptionsChanged">
+                            <ComboBoxItem Content="compressed サブフォルダ" />
+                            <ComboBoxItem Content="指定フォルダ直下" />
+                            <ComboBoxItem Content="指定フォルダ＋構造保持" />
+                        </ComboBox>
+                        <TextBox x:Name="COutputDirTextBox" Width="260" Margin="0,0,6,4"
+                                 TextChanged="OptionsChanged" />
+                        <Button x:Name="COutputBrowseButton" Content="出力先を選択..."
+                                Click="COutputBrowseButton_Click" />
+                        <TextBlock Text="元ファイル:" Margin="6,0,4,4" />
+                        <ComboBox x:Name="OriginalComboBox" Width="150" SelectedIndex="0" Margin="0,0,10,4"
+                                  SelectionChanged="OptionsChanged">
+                            <ComboBoxItem Content="そのまま保持" />
+                            <ComboBoxItem Content="source へ移動" />
+                        </ComboBox>
+                        <CheckBox x:Name="SkipLargerCheckBox" Content="小さくならない場合はスキップ"
+                                  IsChecked="True" Checked="OptionsChanged" Unchecked="OptionsChanged" />
+                        <CheckBox x:Name="TwoPassCheckBox" Content="2パス"
+                                  Checked="OptionsChanged" Unchecked="OptionsChanged" />
+                        <TextBlock Text="x264 tune:" Margin="0,0,4,4" />
+                        <ComboBox x:Name="TuneComboBox" Width="110" SelectedIndex="0" Margin="0,0,10,4"
+                                  SelectionChanged="OptionsChanged">
+                            <ComboBoxItem Content="なし" />
+                            <ComboBoxItem Content="film" />
+                            <ComboBoxItem Content="animation" />
+                            <ComboBoxItem Content="grain" />
+                            <ComboBoxItem Content="stillimage" />
+                        </ComboBox>
+                    </WrapPanel>
+                    <DataGrid x:Name="CompressGrid" Grid.Row="2"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal"
+                              SelectionMode="Single"
+                              MouseDoubleClick="CompressGrid_MouseDoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="処理" Width="44">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Include, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanProcess}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="" Width="70">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Image Source="{Binding ThumbnailPath}" Height="36"
+                                               Stretch="Uniform" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="ファイル" Binding="{Binding DisplayName}" Width="*" IsReadOnly="True" />
+                            <DataGridTextColumn Header="出力ファイル名" Binding="{Binding OutputFileName}" Width="190" IsReadOnly="True" />
+                            <DataGridTextColumn Header="サイズ" Binding="{Binding SizeText}" Width="92" IsReadOnly="True" />
+                            <DataGridTextColumn Header="見積もり" Binding="{Binding EstimateText}" Width="92" IsReadOnly="True" />
+                            <DataGridTextColumn Header="時間" Binding="{Binding DurationText}" Width="70" IsReadOnly="True" />
+                            <DataGridTextColumn Header="解像度/コーデック" Binding="{Binding ResolutionText}" Width="180" IsReadOnly="True" />
+                            <DataGridTextColumn Header="状態" Binding="{Binding Status}" Width="210" IsReadOnly="True" />
+                            <DataGridTemplateColumn Header="" Width="104">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="開く" Padding="6,2" Margin="0,0,4,0"
+                                                    Click="RowOpenButton_Click" />
+                                            <Button Content="再生" Padding="6,2" Margin="0"
+                                                    Click="RowPlayButton_Click" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- 共通エンコード設定・プリセット・操作 -->
+        <StackPanel Grid.Row="4" Margin="0,8,0,0">
+            <WrapPanel x:Name="EncodePanel">
+                <TextBlock x:Name="EncoderLabel" Text="エンコーダー:" Margin="0,0,4,4" />
+                <ComboBox x:Name="EncoderComboBox" Width="150" SelectedIndex="0" Margin="0,0,10,4"
+                          SelectionChanged="OptionsChanged">
+                    <ComboBoxItem Content="NVENC（GPU）" />
+                    <ComboBoxItem Content="CPU" />
+                </ComboBox>
+                <TextBlock Text="コーデック:" Margin="0,0,4,4" />
+                <ComboBox x:Name="CodecComboBox" Width="100" SelectedIndex="0" Margin="0,0,10,4"
+                          SelectionChanged="OptionsChanged">
+                    <ComboBoxItem Content="H.264" />
+                    <ComboBoxItem Content="HEVC" />
+                    <ComboBoxItem Content="AV1" />
+                </ComboBox>
+                <TextBlock x:Name="QualityLabel" Text="品質:" Margin="0,0,4,4" />
+                <Slider x:Name="QualitySlider" Width="110" Minimum="16" Maximum="32" Value="21"
+                        TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,0,2,4"
+                        VerticalAlignment="Center" ValueChanged="OptionsChanged" />
+                <TextBlock x:Name="QualityValueLabel" Text="21" Width="26" Margin="0,0,10,4" />
+                <TextBlock Text="速度:" Margin="0,0,4,4" />
+                <ComboBox x:Name="PresetComboBox" Width="110" SelectedIndex="1" Margin="0,0,10,4"
+                          SelectionChanged="OptionsChanged">
+                    <ComboBoxItem Content="速い" />
+                    <ComboBoxItem Content="バランス" />
+                    <ComboBoxItem Content="高画質" />
+                </ComboBox>
+                <TextBlock Text="解像度上限:" Margin="0,0,4,4" />
+                <ComboBox x:Name="ResolutionComboBox" Width="100" SelectedIndex="0" Margin="0,0,10,4"
+                          SelectionChanged="OptionsChanged">
+                    <ComboBoxItem Content="元のまま" />
+                    <ComboBoxItem Content="1080p" />
+                    <ComboBoxItem Content="720p" />
+                </ComboBox>
+                <TextBlock Text="fps上限:" Margin="0,0,4,4" />
+                <ComboBox x:Name="FpsComboBox" Width="110" SelectedIndex="0" Margin="0,0,10,4"
+                          SelectionChanged="OptionsChanged">
+                    <ComboBoxItem Content="元（最大60）" />
+                    <ComboBoxItem Content="30" />
+                    <ComboBoxItem Content="60" />
+                </ComboBox>
+                <CheckBox x:Name="BitrateCapCheckBox" Content="ビットレート上限" IsChecked="True"
+                          Checked="OptionsChanged" Unchecked="OptionsChanged" />
+                <TextBlock Text="上限kbps:" Margin="0,0,4,4" />
+                <TextBox x:Name="MaxBitrateTextBox" Width="70" Margin="0,0,10,4"
+                         ToolTip="空欄なら自動計算" TextChanged="OptionsChanged" />
+                <CheckBox x:Name="ChaptersCheckBox" Content="チャプター" IsChecked="True"
+                          Checked="OptionsChanged" Unchecked="OptionsChanged" />
+                <TextBlock Text="音声:" Margin="0,0,4,4" />
+                <ComboBox x:Name="AudioComboBox" Width="150" SelectedIndex="1" Margin="0,0,10,4"
+                          SelectionChanged="OptionsChanged">
+                    <ComboBoxItem Content="コピー（圧縮のみ）" />
+                    <ComboBoxItem Content="AAC" />
+                    <ComboBoxItem Content="Opus" />
+                </ComboBox>
+                <ComboBox x:Name="AudioBitrateComboBox" Width="90" SelectedIndex="2" Margin="0,0,10,4"
+                          SelectionChanged="OptionsChanged">
+                    <ComboBoxItem Content="96k" />
+                    <ComboBoxItem Content="128k" />
+                    <ComboBoxItem Content="160k" />
+                    <ComboBoxItem Content="192k" />
+                </ComboBox>
+                <CheckBox x:Name="LoudnormCheckBox" Content="loudnorm"
+                          Checked="OptionsChanged" Unchecked="OptionsChanged" />
+            </WrapPanel>
+            <WrapPanel x:Name="PresetPanel">
+                <TextBlock x:Name="PresetLabel" Text="プリセット:" Margin="0,0,4,4" />
+                <ComboBox x:Name="PresetNameComboBox" Width="170" IsEditable="True" Margin="0,0,6,4" />
+                <Button x:Name="PresetSaveButton" Content="保存" Click="PresetSaveButton_Click" />
+                <Button x:Name="PresetLoadButton" Content="読込" Click="PresetLoadButton_Click" />
+                <Button x:Name="PresetDeleteButton" Content="削除" Click="PresetDeleteButton_Click" />
+                <Button x:Name="PresetExportButton" Content="エクスポート" Click="PresetExportButton_Click" />
+                <Button x:Name="PresetImportButton" Content="インポート" Click="PresetImportButton_Click" />
+            </WrapPanel>
+            <WrapPanel x:Name="ActionPanel">
+                <Button x:Name="StartButton" Content="開始 (Ctrl+Enter)" Padding="20,5"
+                        Click="StartButton_Click" />
+                <Button x:Name="StopButton" Content="停止 (Esc)" Padding="20,5" IsEnabled="False"
+                        Click="StopButton_Click" />
+                <Button x:Name="RetryButton" Content="失敗のみ再試行" Click="RetryButton_Click" />
+                <CheckBox x:Name="PauseCheckBox" Content="現在の件の後で一時停止"
+                          Checked="PauseCheckBox_Changed" Unchecked="PauseCheckBox_Changed" />
+                <Button x:Name="UpButton" Content="上へ" Click="UpButton_Click" />
+                <Button x:Name="DownButton" Content="下へ" Click="DownButton_Click" />
+                <Button x:Name="OrderButton" Content="ファイル順序..." Click="OrderButton_Click" />
+                <Button x:Name="OpenOutputButton" Content="出力フォルダを開く" Click="OpenOutputButton_Click" />
+                <Button x:Name="PlayOutputButton" Content="出力を再生" Click="PlayOutputButton_Click" />
+                <Button x:Name="LogExportButton" Content="ログ保存" Click="LogExportButton_Click" />
+                <Button x:Name="CopyErrorButton" Content="直近のエラーをコピー" Click="CopyErrorButton_Click" />
+            </WrapPanel>
+            <WrapPanel x:Name="MiscPanel">
+                <CheckBox x:Name="DarkCheckBox" Content="ダークモード"
+                          Checked="DarkCheckBox_Changed" Unchecked="DarkCheckBox_Changed" />
+                <TextBlock Text="言語:" Margin="0,0,4,4" />
+                <ComboBox x:Name="LanguageComboBox" Width="110" SelectedIndex="0" Margin="0,0,12,4"
+                          SelectionChanged="LanguageComboBox_SelectionChanged">
+                    <ComboBoxItem Content="日本語" />
+                    <ComboBoxItem Content="English" />
+                </ComboBox>
+                <CheckBox x:Name="SoundCheckBox" Content="完了音" IsChecked="True" />
+                <CheckBox x:Name="ShutdownCheckBox" Content="完了後にシャットダウン（60秒・取消可）" />
+                <CheckBox x:Name="AutoUpdateCheckBox" Content="起動時に更新確認" />
+                <Button x:Name="UpdateButton" Content="更新を確認" Click="UpdateButton_Click" />
+            </WrapPanel>
+        </StackPanel>
+
+        <!-- 進捗 -->
+        <StackPanel Grid.Row="5" Margin="0,6,0,0">
+            <TextBlock x:Name="OverallLabel" Text="全体: -" />
+            <ProgressBar x:Name="OverallBar" Height="16" Minimum="0" Maximum="100" Margin="0,2,0,6" />
+            <TextBlock x:Name="FolderLabel" Text="現在の件: -" />
+            <ProgressBar x:Name="FolderBar" Height="16" Minimum="0" Maximum="100" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <!-- ログ -->
+        <TextBox x:Name="LogTextBox" Grid.Row="6" Margin="0,10,0,0"
+                 IsReadOnly="True" TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto"
+                 FontFamily="Consolas, Yu Gothic UI" FontSize="12" />
+    </Grid>
+</Window>
