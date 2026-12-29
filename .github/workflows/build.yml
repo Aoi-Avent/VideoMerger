@@ -1,0 +1,29 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build GUI (Release)
+        shell: pwsh
+        run: dotnet build VideoMerger/VideoMerger.csproj -c Release
+
+      - name: Build CLI (Release)
+        shell: pwsh
+        run: dotnet build VideoMerger.Cli/VideoMerger.Cli.csproj -c Release

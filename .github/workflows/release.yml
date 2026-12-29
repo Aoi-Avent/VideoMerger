@@ -1,0 +1,185 @@
+name: Release
+
+# Releasing is driven by the VERSION file:
+#   - push to main that changes VERSION, or
+#   - push a v* tag (its version must match VERSION), or
+#   - run this workflow manually (workflow_dispatch).
+# Note: path filters are not evaluated for tag pushes, so the v* tag
+# trigger below still fires even though `paths` is set for branch pushes.
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - VERSION
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version from VERSION
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath "VERSION" -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$') {
+            throw "VERSION does not contain a valid version: '$version'"
+          }
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $tagVersion = $env:GITHUB_REF.Substring("refs/tags/v".Length)
+            if ($tagVersion -ne $version) {
+              throw "Tag version '$tagVersion' does not match VERSION '$version'. Update VERSION or retag."
+            }
+          }
+          Write-Host "Releasing VideoMerger $version"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # Both projects publish into the same publish\ folder at the repo root:
+      #   publish\VideoMerger.exe
+      #   publish\VideoMerger.Cli.exe
+      # That layout is what installer\VideoMerger.iss expects.
+      - name: Publish GUI (single-file, self-contained, win-x64)
+        shell: pwsh
+        run: >
+          dotnet publish VideoMerger/VideoMerger.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableWindowsTargeting=true
+          -p:Version=${{ steps.version.outputs.version }}
+          -o publish
+
+      - name: Publish CLI (single-file, self-contained, win-x64)
+        shell: pwsh
+        run: >
+          dotnet publish VideoMerger.Cli/VideoMerger.Cli.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableWindowsTargeting=true
+          -p:Version=${{ steps.version.outputs.version }}
+          -o publish
+
+      - name: Verify publish output
+        shell: pwsh
+        run: |
+          foreach ($exe in @("publish\VideoMerger.exe", "publish\VideoMerger.Cli.exe")) {
+            if (-not (Test-Path -LiteralPath $exe)) {
+              throw "Expected publish output is missing: $exe"
+            }
+            Write-Host "OK: $exe"
+          }
+          Get-ChildItem -LiteralPath "publish" | Format-Table Name, Length
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            $found = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($found) { $iscc = $found.Source }
+          }
+          if (-not $iscc) { throw "ISCC.exe (Inno Setup 6) was not found after choco install." }
+          Write-Host "Using ISCC: $iscc"
+          & $iscc "/DMyAppVersion=$version" "installer\VideoMerger.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC.exe failed with exit code $LASTEXITCODE" }
+
+      - name: Package release assets
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $assetsDir = "release-assets"
+          New-Item -ItemType Directory -Force -Path $assetsDir | Out-Null
+
+          # Standalone GUI zip: exe + README + LICENSE
+          $standaloneStage = Join-Path $env:RUNNER_TEMP "standalone"
+          New-Item -ItemType Directory -Force -Path $standaloneStage | Out-Null
+          Copy-Item -LiteralPath "publish\VideoMerger.exe" -Destination $standaloneStage
+          Copy-Item -LiteralPath "README.md" -Destination $standaloneStage
+          Copy-Item -LiteralPath "LICENSE" -Destination $standaloneStage
+          Compress-Archive -Path (Join-Path $standaloneStage "*") `
+            -DestinationPath (Join-Path $assetsDir "VideoMerger-$version-win-x64-standalone.zip") -Force
+
+          # CLI zip: exe + README
+          $cliStage = Join-Path $env:RUNNER_TEMP "cli"
+          New-Item -ItemType Directory -Force -Path $cliStage | Out-Null
+          Copy-Item -LiteralPath "publish\VideoMerger.Cli.exe" -Destination $cliStage
+          Copy-Item -LiteralPath "README.md" -Destination $cliStage
+          Compress-Archive -Path (Join-Path $cliStage "*") `
+            -DestinationPath (Join-Path $assetsDir "VideoMerger-$version-win-x64-cli.zip") -Force
+
+          # Installer: dist\VideoMerger-<version>-setup.exe
+          # (fall back to installer\dist\ in case OutputDir resolution differs)
+          $setupName = "VideoMerger-$version-setup.exe"
+          $setupCandidates = @(
+            (Join-Path "dist" $setupName),
+            (Join-Path "installer\dist" $setupName)
+          )
+          $setup = $setupCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $setup) {
+            Get-ChildItem -Recurse -Filter "*-setup.exe" | ForEach-Object { Write-Host "Found: $($_.FullName)" }
+            throw "Installer output not found (looked for $setupName under dist\ and installer\dist\)."
+          }
+          Copy-Item -LiteralPath $setup -Destination (Join-Path $assetsDir $setupName)
+
+          Write-Host "Release assets:"
+          Get-ChildItem -LiteralPath $assetsDir | Format-Table Name, Length
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $tag = "v$version"
+          $assets = @(
+            "release-assets\VideoMerger-$version-win-x64-standalone.zip",
+            "release-assets\VideoMerger-$version-win-x64-cli.zip",
+            "release-assets\VideoMerger-$version-setup.exe"
+          )
+          foreach ($asset in $assets) {
+            if (-not (Test-Path -LiteralPath $asset)) { throw "Release asset is missing: $asset" }
+          }
+
+          gh release view $tag 2>$null | Out-Null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+
+          if ($releaseExists) {
+            Write-Host "Release $tag already exists; uploading assets with --clobber."
+            gh release upload $tag @assets --clobber
+          } else {
+            Write-Host "Creating release $tag."
+            gh release create $tag @assets `
+              --title "VideoMerger $tag" `
+              --generate-notes `
+              --target $env:GITHUB_SHA
+          }
+          if ($LASTEXITCODE -ne 0) { throw "gh release command failed with exit code $LASTEXITCODE" }
