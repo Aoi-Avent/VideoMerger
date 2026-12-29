@@ -15,9 +15,9 @@
 ;     dist\                    <- created by the compiler (setup exe lands here)
 ;
 ; Build publish\ first (.\build.ps1 locally, or the release workflow), then:
-;   ISCC.exe /DMyAppVersion=0.2.0 installer\VideoMerger.iss
+;   ISCC.exe /DMyAppVersion=0.3.0 installer\VideoMerger.iss
 ; If /DMyAppVersion is not passed, the version is read from ..\VERSION;
-; if that file is missing or empty, the fallback below (0.2.0) is used.
+; if that file is missing or empty, the fallback below (0.3.0) is used.
 ;
 ; ffmpeg / ffprobe are NOT bundled. They must be installed separately and
 ; available on PATH (see the post-install message).
@@ -25,7 +25,7 @@
 #ifndef MyAppVersion
   #define VersionFileHandle
   #define VersionFileLine
-  #define MyAppVersion = "0.2.0"
+  #define MyAppVersion = "0.3.0"
   #if VersionFileHandle = FileOpen(SourcePath + "\..\VERSION")
     #expr VersionFileLine = FileRead(VersionFileHandle)
     #expr FileClose(VersionFileHandle)
