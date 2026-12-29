@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoMerger.Core", "VideoMerger.Core\VideoMerger.Core.csproj", "{C21EBDA8-C7F5-42FF-8726-B20FD342FE22}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoMerger", "VideoMerger\VideoMerger.csproj", "{5963FCA7-368E-4932-91CB-362521B82A0D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VideoMerger.Cli", "VideoMerger.Cli\VideoMerger.Cli.csproj", "{CB4B394F-90B7-4678-9510-AEB6E5B36273}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C21EBDA8-C7F5-42FF-8726-B20FD342FE22}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C21EBDA8-C7F5-42FF-8726-B20FD342FE22}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C21EBDA8-C7F5-42FF-8726-B20FD342FE22}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C21EBDA8-C7F5-42FF-8726-B20FD342FE22}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5963FCA7-368E-4932-91CB-362521B82A0D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5963FCA7-368E-4932-91CB-362521B82A0D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5963FCA7-368E-4932-91CB-362521B82A0D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5963FCA7-368E-4932-91CB-362521B82A0D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CB4B394F-90B7-4678-9510-AEB6E5B36273}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CB4B394F-90B7-4678-9510-AEB6E5B36273}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CB4B394F-90B7-4678-9510-AEB6E5B36273}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CB4B394F-90B7-4678-9510-AEB6E5B36273}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
