@@ -49,6 +49,8 @@ public partial class MainWindow : Window
         _loading = false;
         UpdatePreview();
         UpdateEstimateLabel();
+        UpdateSummaryButton();
+        UpdateEmptyLabel();
 
         if (!MergeEngine.FfmpegAvailable())
         {
@@ -344,6 +346,7 @@ public partial class MainWindow : Window
     {
         if (_loading) return;
         QualityValueLabel.Text = ((int)Math.Round(QualitySlider.Value)).ToString();
+        UpdateSummaryButton();
         UpdatePreview();
         RecomputePlans();
         UpdateEstimateLabel();
@@ -396,6 +399,7 @@ public partial class MainWindow : Window
 
     private void UpdateEstimateLabel()
     {
+        UpdateEmptyLabel();
         MergeOptions options = ReadOptions();
         if (CompressMode)
         {
@@ -449,9 +453,62 @@ public partial class MainWindow : Window
 
     private void ModeTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        // セグメント表示を設定値・ドロップ等からの切替にも追従させる
+        MergeModeButton.IsChecked = ModeTabs.SelectedIndex != 1;
+        CompressModeButton.IsChecked = ModeTabs.SelectedIndex == 1;
         if (_loading) return;
         UpdatePreview();
         UpdateEstimateLabel();
+    }
+
+    // ---------- v0.3.0 カードUI ----------
+
+    private void MergeModeButton_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ModeTabs is not null) ModeTabs.SelectedIndex = 0;
+    }
+
+    private void CompressModeButton_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ModeTabs is not null) ModeTabs.SelectedIndex = 1;
+    }
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        bool open = SettingsDrawer.Visibility != Visibility.Visible;
+        SettingsDrawer.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        SettingsToggle.IsChecked = open;
+    }
+
+    private void SettingsCloseButton_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsDrawer.Visibility = Visibility.Collapsed;
+        SettingsToggle.IsChecked = false;
+    }
+
+    private void LogToggle_Click(object sender, RoutedEventArgs e)
+    {
+        LogPanel.Visibility = LogToggle.IsChecked == true
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateSummaryButton()
+    {
+        string encoder = EncoderComboBox.SelectedIndex == 1 ? "CPU" : "NVENC";
+        string codec = CodecComboBox.SelectedIndex switch
+        {
+            1 => "HEVC",
+            2 => "AV1",
+            _ => "H.264",
+        };
+        int quality = (int)Math.Round(QualitySlider.Value);
+        SummaryButton.Content = $"{encoder} ・ {codec} ・ CQ{quality}";
+    }
+
+    private void UpdateEmptyLabel()
+    {
+        int count = CompressMode ? _compressPlans.Count : _plans.Count;
+        EmptyLabel.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---------- フォルダ指定 ----------
@@ -1259,19 +1316,51 @@ public partial class MainWindow : Window
                 (Color)ColorConverter.ConvertFromString(hex));
         if (dark)
         {
-            Set("BgBrush", "#1E1E1E");
-            Set("SurfaceBrush", "#2B2B2B");
-            Set("TextBrush", "#F0F0F0");
-            Set("MutedBrush", "#AAAAAA");
-            Set("BorderBrush", "#555555");
+            Set("BgBrush", "#191D26");
+            Set("SurfaceBrush", "#262B36");
+            Set("SurfaceAltBrush", "#2E3442");
+            Set("TextBrush", "#F2F4F8");
+            Set("MutedBrush", "#A7B0BF");
+            Set("BorderBrush", "#3A4152");
+            Set("AccentBrush", "#2B88D8");
+            Set("AccentHoverBrush", "#3B97E4");
+            Set("AccentSoftBrush", "#1E3A56");
+            Set("BadgeDoneBrush", "#1E3D26");
+            Set("BadgeDoneTextBrush", "#8FD79B");
+            Set("BadgeBusyBrush", "#1E3A56");
+            Set("BadgeBusyTextBrush", "#9CCBFF");
+            Set("BadgeFailBrush", "#4A2226");
+            Set("BadgeFailTextBrush", "#FFB3B8");
+            Set("BadgeIdleBrush", "#333A48");
+            Set("BadgeIdleTextBrush", "#A7B0BF");
+            Resources["HeroBrush"] = new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString("#232936"),
+                (Color)ColorConverter.ConvertFromString("#1D2A3F"),
+                new Point(0, 0), new Point(1, 1));
         }
         else
         {
-            Set("BgBrush", "#F3F3F3");
+            Set("BgBrush", "#EDF0F7");
             Set("SurfaceBrush", "#FFFFFF");
-            Set("TextBrush", "#1B1B1B");
-            Set("MutedBrush", "#666666");
-            Set("BorderBrush", "#CCCCCC");
+            Set("SurfaceAltBrush", "#F5F7FC");
+            Set("TextBrush", "#1B1F27");
+            Set("MutedBrush", "#5B6472");
+            Set("BorderBrush", "#D7DEEB");
+            Set("AccentBrush", "#0F6CBD");
+            Set("AccentHoverBrush", "#0E5FA6");
+            Set("AccentSoftBrush", "#E3EEFA");
+            Set("BadgeDoneBrush", "#DFF2E0");
+            Set("BadgeDoneTextBrush", "#1E6B2E");
+            Set("BadgeBusyBrush", "#DCEBFA");
+            Set("BadgeBusyTextBrush", "#0B4F8A");
+            Set("BadgeFailBrush", "#FBE3E3");
+            Set("BadgeFailTextBrush", "#9B2226");
+            Set("BadgeIdleBrush", "#ECEEF2");
+            Set("BadgeIdleTextBrush", "#5B6472");
+            Resources["HeroBrush"] = new LinearGradientBrush(
+                (Color)ColorConverter.ConvertFromString("#F7FAFF"),
+                (Color)ColorConverter.ConvertFromString("#EAF1FC"),
+                new Point(0, 0), new Point(1, 1));
         }
     }
 
@@ -1287,8 +1376,18 @@ public partial class MainWindow : Window
     {
         bool en = English;
         TargetLabel.Text = en ? "Target folder:" : "対象フォルダ:";
-        BrowseButton.Content = en ? "Browse..." : "選択...";
-        ScanButton.Content = en ? "Scan (F5)" : "スキャン (F5)";
+        BrowseButton.Content = en ? "Select folder..." : "フォルダを選択...";
+        ScanButton.Content = en ? "Rescan (F5)" : "再スキャン (F5)";
+        TaglineLabel.Text = en
+            ? "Drop a folder. Merge or compress, all at once."
+            : "フォルダを落とすだけ。結合も圧縮も、まとめてどうぞ。";
+        MergeModeButton.Content = en ? "Merge" : "結合";
+        CompressModeButton.Content = en ? "Compress" : "圧縮";
+        SettingsToggle.Content = en ? "Settings" : "設定";
+        LogToggle.Content = en ? "Log" : "ログ";
+        EmptyLabel.Text = en
+            ? "Pick a target folder and press Rescan; cards will appear here."
+            : "対象フォルダを選んで「再スキャン」を押すと、ここにカードが並びます。";
         HintLabel.Text = en
             ? "Drag & drop folders or video files. Multiple roots separated by ;. Scan never merges or moves files."
             : "フォルダ／動画ファイルのドラッグ＆ドロップ可。複数ルートは ; 区切り。スキャンでは結合・移動は行いません。";
@@ -1300,7 +1399,7 @@ public partial class MainWindow : Window
         EncoderLabel.Text = en ? "Encoder:" : "エンコーダー:";
         QualityLabel.Text = en ? "Quality:" : "品質:";
         PresetLabel.Text = en ? "Preset:" : "プリセット:";
-        StartButton.Content = en ? "Start (Ctrl+Enter)" : "開始 (Ctrl+Enter)";
+        StartButton.Content = en ? "▶ Start" : "▶ 開始";
         StopButton.Content = en ? "Stop (Esc)" : "停止 (Esc)";
         RetryButton.Content = en ? "Retry failed" : "失敗のみ再試行";
         PauseCheckBox.Content = en ? "Pause after current" : "現在の件の後で一時停止";
@@ -1318,14 +1417,6 @@ public partial class MainWindow : Window
             : "完了後にシャットダウン（60秒・取消可）";
         AutoUpdateCheckBox.Content = en ? "Check updates on startup" : "起動時に更新確認";
         UpdateButton.Content = en ? "Check for updates" : "更新を確認";
-        ColInclude.Header = en ? "Run" : "処理";
-        ColFolder.Header = en ? "Folder" : "フォルダ";
-        ColOutput.Header = en ? "Output file" : "出力ファイル名";
-        ColCount.Header = en ? "Files" : "本数";
-        ColSize.Header = en ? "Size" : "サイズ";
-        ColDuration.Header = en ? "Duration" : "合計時間";
-        ColMethod.Header = en ? "Method" : "方法";
-        ColStatus.Header = en ? "Status" : "状態";
     }
 
     // ---------- 更新確認 ----------
@@ -1557,6 +1648,8 @@ public partial class MainWindow : Window
         ScanOptionsPanel.IsEnabled = !running;
         ModeTabs.IsEnabled = !running;
         EncodePanel.IsEnabled = !running;
+        MergeNamePanel.IsEnabled = !running;
+        CompressNamePanel.IsEnabled = !running;
         PresetPanel.IsEnabled = !running;
         MiscPanel.IsEnabled = !running;
         StartButton.IsEnabled = !running;
