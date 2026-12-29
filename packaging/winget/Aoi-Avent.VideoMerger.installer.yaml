@@ -1,0 +1,24 @@
+# TODO-fill-after-first-release:
+#   Replace the placeholder InstallerUrl with the real GitHub Release asset URL
+#   and InstallerSha256 with the actual hash, e.g. in PowerShell:
+#     (Get-FileHash .\VideoMerger-0.2.0-setup.exe -Algorithm SHA256).Hash
+#   The all-zero hash below is a placeholder and will not validate for install.
+#   Do not submit this file to microsoft/winget-pkgs until both are filled in.
+PackageIdentifier: Aoi-Avent.VideoMerger
+PackageVersion: 0.2.0 # TODO-fill-after-first-release: confirm against the actual release
+InstallerLocale: ja-JP
+InstallerType: inno
+UpgradeBehavior: install
+Dependencies:
+  PackageDependencies:
+    # VideoMerger shells out to ffmpeg / ffprobe; they are not bundled.
+    - PackageIdentifier: Gyan.FFmpeg
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/TODO-OWNER/TODO-REPO/releases/download/v0.2.0/VideoMerger-0.2.0-setup.exe # TODO-fill-after-first-release
+    InstallerSha256: "0000000000000000000000000000000000000000000000000000000000000000" # TODO-fill-after-first-release
+    InstallerSwitches:
+      Silent: /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-
+      SilentWithProgress: /SILENT /SUPPRESSMSGBOXES /NORESTART /SP-
+ManifestType: installer
+ManifestVersion: 1.6.0

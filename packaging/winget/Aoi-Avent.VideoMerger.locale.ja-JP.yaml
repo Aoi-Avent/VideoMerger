@@ -1,0 +1,31 @@
+# TODO-fill-after-first-release:
+#   Replace every TODO-OWNER / TODO-REPO placeholder with the real repository
+#   before submitting to microsoft/winget-pkgs.
+PackageIdentifier: Aoi-Avent.VideoMerger
+PackageVersion: 0.2.0 # TODO-fill-after-first-release: confirm against the actual release
+PackageLocale: ja-JP
+Publisher: Aoi-Avent
+PublisherUrl: https://github.com/TODO-OWNER # TODO-fill-after-first-release
+PackageName: VideoMerger
+PackageUrl: https://github.com/TODO-OWNER/TODO-REPO # TODO-fill-after-first-release
+License: MIT
+LicenseUrl: https://github.com/TODO-OWNER/TODO-REPO/blob/main/LICENSE # TODO-fill-after-first-release
+ShortDescription: サブフォルダごとの動画を1本のMP4へ結合するWindowsアプリ（GUI + CLI、ffmpeg必須）
+Description: |-
+  VideoMerger は、対象フォルダ直下の各サブフォルダに入っている動画を、
+  サブフォルダごとに1本の MP4 へ結合する Windows アプリです（GUI が主で、
+  CLI もあります）。形式が揃っていれば再エンコードなしのストリームコピーで、
+  必要な場合だけ NVENC（失敗時はソフトウェアエンコーダーへフォールバック）で
+  再エンコードします。H.264 / HEVC / AV1、画質・解像度・フレームレート上限、
+  AAC / Opus・loudnorm、チャプター埋め込み、出力先・出力名のカスタマイズに
+  対応します。出力サイズガードと検証を通ったものだけを完成とし、元ファイルは
+  source/ へ移動します。ffmpeg / ffprobe が PATH に必要です（同梱されません）。
+  exe は未署名のため SmartScreen 警告が表示されることがあります。
+Tags:
+  - video
+  - ffmpeg
+  - merge
+  - mp4
+ReleaseNotesUrl: https://github.com/TODO-OWNER/TODO-REPO/releases # TODO-fill-after-first-release
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

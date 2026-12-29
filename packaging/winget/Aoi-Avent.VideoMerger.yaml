@@ -1,0 +1,13 @@
+# TODO-fill-after-first-release:
+#   This manifest is a draft. It is NOT submitted to microsoft/winget-pkgs yet.
+#   After the first GitHub Release exists:
+#     1. Confirm PackageVersion matches the released version (VERSION file).
+#     2. Fill in the real download URL and SHA256 in the installer manifest.
+#     3. Replace every TODO-OWNER / TODO-REPO placeholder in these files.
+#     4. Validate with `winget validate packaging\winget` (or wingetcreate),
+#        then open a PR against microsoft/winget-pkgs.
+PackageIdentifier: Aoi-Avent.VideoMerger
+PackageVersion: 0.2.0 # TODO-fill-after-first-release: confirm against the actual release
+DefaultLocale: ja-JP
+ManifestType: version
+ManifestVersion: 1.6.0
