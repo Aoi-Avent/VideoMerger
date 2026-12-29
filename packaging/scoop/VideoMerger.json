@@ -1,0 +1,38 @@
+{
+  "##": "TODO-fill-after-first-release: draft manifest, not submitted to any Scoop bucket yet. After the first GitHub Release exists, replace TODO-OWNER/TODO-REPO, confirm version, and set the real SHA256 (e.g. (Get-FileHash .\\VideoMerger-0.2.0-win-x64-standalone.zip -Algorithm SHA256).Hash). The all-zero hash below is a placeholder. Then open a PR against the target bucket.",
+  "architecture": {
+    "64bit": {
+      "hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "url": "https://github.com/TODO-OWNER/TODO-REPO/releases/download/v0.2.0/VideoMerger-0.2.0-win-x64-standalone.zip"
+    }
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/TODO-OWNER/TODO-REPO/releases/download/v$version/VideoMerger-$version-win-x64-standalone.zip"
+      }
+    }
+  },
+  "bin": "VideoMerger.exe",
+  "checkver": {
+    "github": "https://github.com/TODO-OWNER/TODO-REPO"
+  },
+  "description": "Merges the videos in each subfolder into one MP4 per subfolder (WPF GUI + CLI, requires ffmpeg on PATH). Japanese README; GUI supports JA/EN.",
+  "homepage": "https://github.com/TODO-OWNER/TODO-REPO",
+  "license": "MIT",
+  "notes": [
+    "VideoMerger requires ffmpeg / ffprobe on PATH (not bundled).",
+    "Install them with: scoop install ffmpeg  (or: winget install Gyan.FFmpeg)",
+    "The executable is unsigned, so Windows SmartScreen warnings are expected."
+  ],
+  "shortcuts": [
+    [
+      "VideoMerger.exe",
+      "VideoMerger"
+    ]
+  ],
+  "suggest": {
+    "FFmpeg": "ffmpeg"
+  },
+  "version": "0.2.0"
+}
